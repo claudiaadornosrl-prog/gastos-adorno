@@ -1173,8 +1173,75 @@ async function renderResumen(){
   document.getElementById('r-stat').innerHTML = `Año ${anio}: <strong>${plata(granTotal)}</strong>`;
 }
 
+// ═══ Clodi · precargas (1-dic-2026, JP vía la charla de Clodi: «que Clodi te pueda ayudar con todas las precargas de las
+// funciones de los módulos»; guía común _shared/ACCIONES_CLODI.md) ═══
+// Clodi PREPARA el formulario de «A mano»; se guarda solo cuando la persona toca Enviar en la tarjeta de Clodi (corre
+// guardarManual(), con sus permisos, «pide permiso» y auditoría) o Guardar en la pantalla. Nada de borrar.
+const _clodiResalta = (btn) => { if (!btn) return; btn.classList.add('asist-resalta'); setTimeout(() => btn.classList.remove('asist-resalta'), 4000); try { btn.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} };
+window.ADORNO_ACCIONES = (window.ADORNO_ACCIONES || []).concat([{
+  nombre: 'cargar_gasto_a_mano',
+  get descripcion() {
+    return 'Prepara un renglón en la pestaña «A mano» de Gastos: un gasto que NO tiene factura en Compras (resumen de tarjeta First Data o AMEX, '
+      + 'Banco Pesos, Tarjeta Business, limpieza u otro gasto en GNC sin comprobante). Completa mes, año, unidad, categoría, descripción, tipo, número, '
+      + 'importe y notas; la persona lo revisa y lo envía. No sirve para facturas (entran solas desde Compras) ni para cambiar o borrar renglones ya cargados. '
+      + 'Unidades: ' + UNIDADES.map(u => u.clave + ' = ' + u.nombre).join(', ') + '. Categorías: ' + CATS.map(c => c.clave + ' = ' + c.nombre).join(', ') + '.';
+  },
+  get parametros() {
+    return { type: 'object', properties: {
+      mes: { type: 'integer', minimum: 1, maximum: 12, description: 'Mes del gasto (1 a 12). Si no lo dice, el mes actual.' },
+      anio: { type: 'integer', description: 'Año del gasto (AAAA). Si no lo dice, el año actual.' },
+      unidad: { type: 'string', enum: UNIDADES.map(u => u.clave), description: 'Unidad a la que va el gasto (local, Administración o Venta Online)' },
+      categoria: { type: 'string', enum: CATS.map(c => c.clave), description: 'Categoría de la planilla' },
+      descripcion: { type: 'string', description: 'Qué es, corto: «First Data», «Banco Pesos», «Limpieza»…' },
+      tipo: { type: 'string', enum: ['Resu', 'GNC', 'Otro', 'FC', 'NC', 'ND', 'RBO'], description: 'Resu = resumen de tarjeta o banco · GNC = sin comprobante · FC / NC / ND = factura, nota de crédito o de débito · RBO = recibo · Otro' },
+      numero: { type: 'string', description: 'Número del comprobante, si lo dijo (opcional)' },
+      importe: { type: 'number', description: 'Importe en pesos (FC A: el neto; FC B: el bruto). Si resta, como una nota de crédito o una devolución, en negativo.' },
+      notas: { type: 'string', description: 'Comentario opcional' } },
+      required: ['unidad', 'categoria', 'descripcion', 'tipo', 'importe'] };
+  },
+  disponible: () => INICIADO && !!session && permiso('gastos.cargar_manual') !== 'o',
+  async preparar(p) {
+    const g = id => document.getElementById(id), hoy = hoyAR();
+    const mes = p.mes == null || p.mes === '' ? Number(hoy.slice(5, 7)) : Number(p.mes);
+    const anio = p.anio == null || p.anio === '' ? Number(hoy.slice(0, 4)) : Number(p.anio);
+    if (!Number.isInteger(mes) || mes < 1 || mes > 12) return { ok: false, error: 'no entendí el mes' };
+    const anios = [...g('g-anio').options].map(o => Number(o.value));
+    if (!anios.includes(anio)) return { ok: false, error: 'el año tiene que ser ' + anios.join(', ') };
+    if (!UNIDADES.some(u => u.clave === p.unidad)) return { ok: false, error: 'no encontré esa unidad' };
+    if (!CATS.some(c => c.clave === p.categoria)) return { ok: false, error: 'no encontré esa categoría' };
+    const desc = String(p.descripcion || '').trim().slice(0, 120);
+    if (!desc) return { ok: false, error: 'falta la descripción' };
+    const tipos = [...g('g-tipo').options].map(o => o.value);
+    if (!tipos.includes(p.tipo)) return { ok: false, error: 'el tipo tiene que ser ' + tipos.join(', ') };
+    const imp = Math.round(Number(p.importe) * 100) / 100;
+    if (!isFinite(imp) || !imp) return { ok: false, error: 'falta el importe (no puede ser cero)' };
+    if (!g('tab-manual').classList.contains('active')) switchTab('manual');
+    g('g-mes').value = String(mes); g('g-anio').value = String(anio); g('g-unidad').value = p.unidad; g('g-cat').value = p.categoria;
+    g('g-desc').value = desc; g('g-tipo').value = p.tipo; g('g-num').value = p.numero ? String(p.numero).trim().slice(0, 40) : '';
+    g('g-imp').value = String(imp); g('g-notas').value = p.notas ? String(p.notas).trim().slice(0, 200) : '';
+    for (const id of ['g-mes', 'g-anio', 'g-unidad', 'g-cat', 'g-desc', 'g-tipo', 'g-num', 'g-imp', 'g-notas']) { g(id).dispatchEvent(new Event('input', { bubbles: true })); g(id).dispatchEvent(new Event('change', { bubbles: true })); }
+    _clodiResalta([...document.querySelectorAll('#content-manual button')].find(b => /guardarManual\(\)/.test(b.getAttribute('onclick') || '')));
+    // aviso si ya hay uno igual ese mes (para no cargarlo dos veces)
+    let ojo = '';
+    try {
+      const per = `${anio}-${String(mes).padStart(2, '0')}-01`;
+      const { data } = await sb.from('gastos_manual').select('importe').eq('es_prueba', MODO_PRUEBA).eq('periodo', per).eq('unidad', p.unidad).ilike('descripcion', desc);
+      if (data && data.length) ojo = ` · OJO: ya hay ${data.length === 1 ? 'un renglón' : data.length + ' renglones'} «${desc}» de ${uniNombre(p.unidad)} en ese mes (${data.map(r => plata2(r.importe)).join(', ')})`;
+    } catch (_) {}
+    return { ok: true, resumen: `gasto a mano de ${MESES[mes - 1]} ${anio} · ${uniNombre(p.unidad)} · ${catNombre(p.categoria)} · «${desc}» (${p.tipo}${g('g-num').value ? ' N° ' + g('g-num').value : ''}) por ${plata2(imp)}${ojo}` };
+  },
+  async confirmar(p) {
+    const g = id => document.getElementById(id);
+    if (!g('g-desc').value.trim()) { const r = await this.preparar(p); if (!r.ok) return r; }
+    await guardarManual();   // si se guardó, guardarManual limpia el formulario
+    return !g('g-desc').value.trim()
+      ? { ok: true, mensaje: 'Listo, quedó cargado en «A mano». Ya aparece en la planilla de ese mes.' }
+      : { ok: false, error: 'no se guardó (lo cancelaste o hubo un problema: mirá el aviso en la pantalla)' };
+  },
+}]);
+
 </script>
-<script src="manual.js?v=18"></script>
+<script src="manual.js?v=19"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

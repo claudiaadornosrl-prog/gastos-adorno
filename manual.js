@@ -54,6 +54,7 @@ function _manualSecciones() {
         'First Data y AMEX (Resu, por local), Banco Pesos y Tarjeta Business (Resu, Administración), Limpieza en negro (GNC, Unicenter), Edenor Admin al 50 % (GNC).',
         'Neto para FC A, bruto para FC B — la misma regla de siempre.',
         'Se borran desde la lista o desde la planilla (🗑).',
+        'Clodi te lo puede dejar preparado: decile, por ejemplo, «cargá First Data de Alcorta de noviembre, resumen, $ 250.000». Ella completa el formulario y te avisa si ese mes ya hay uno igual; se guarda recién cuando tocás Enviar en su tarjeta (o Guardar).',
       ],
     },
     {
