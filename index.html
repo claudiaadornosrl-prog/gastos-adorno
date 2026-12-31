@@ -827,7 +827,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { p
 // Cuando Compras pase a definitivo, pasar acá también a false.
 const MODO_PRUEBA = true;
 // (31-dic-2026, JP) años anteriores con los datos REALES (planillas de Google revisadas contra los PDF); de 2026 en adelante sigue el modo prueba
-const PRIMER_ANIO = 2025, PRUEBA_DESDE = 2026;
+const PRIMER_ANIO = 2024, PRUEBA_DESDE = 2026;
 const esPrueba = (x) => MODO_PRUEBA && Number(String(x).slice(0, 4)) >= PRUEBA_DESDE;   // x = año o período 'AAAA-MM-01'
 const franja = (x) => { document.getElementById('franja-prueba').style.display = esPrueba(x) ? 'block' : 'none'; };
 let session = null;

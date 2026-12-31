@@ -35,7 +35,7 @@ function _manualSecciones() {
         '✍️ Lo cargado a mano en la pestaña "A mano" (resúmenes de tarjetas, banco, GNC sin comprobante).',
         '🛍 Bolsas: prorrateo automático de las facturas del año por la venta de Alcorta y Unicenter.',
         'Pasando el mouse por la columna del detalle se ve el cálculo o el motivo de cada renglón.',
-        'El año 2025 está con los datos reales: es la planilla de Google revisada contra las facturas. Se elige en Año, arriba. Donde un importe se corrigió, en el detalle se ve lo que decía la planilla vieja (✏️ antes $ …, o «no estaba») y el motivo.',
+        'Los años 2024 y 2025 están con los datos reales: son las planillas de Google revisadas contra las facturas. Se eligen en Año, arriba. Donde un importe se corrigió, en el detalle se ve lo que decía la planilla vieja (✏️ antes $ …, o «no estaba») y el motivo.',
         'Los gastos Z (personales, pasados por la empresa) no van en la planilla: quedan solo en Compras, para la parte contable.',
         'Desde 2026 el módulo sigue en modo 🧪 prueba (franja amarilla): solo se ven las facturas de test; los sueldos y las cargas sociales no se mezclan.',
       ],
