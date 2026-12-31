@@ -827,7 +827,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { p
 // Cuando Compras pase a definitivo, pasar acá también a false.
 const MODO_PRUEBA = true;
 // (31-dic-2026, JP) años anteriores con los datos REALES (planillas de Google revisadas contra los PDF); de 2026 en adelante sigue el modo prueba
-const PRIMER_ANIO = 2024, PRUEBA_DESDE = 2026;
+const PRIMER_ANIO = 2023, PRUEBA_DESDE = 2026;
 const esPrueba = (x) => MODO_PRUEBA && Number(String(x).slice(0, 4)) >= PRUEBA_DESDE;   // x = año o período 'AAAA-MM-01'
 const franja = (x) => { document.getElementById('franja-prueba').style.display = esPrueba(x) ? 'block' : 'none'; };
 let session = null;
@@ -876,7 +876,8 @@ async function doLogout() { await sb.auth.signOut(); location.reload(); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').catch(() => {});
 
 
-let UNIDADES = [], CATS = [], esAdmin = false;
+// TODAS suma las unidades cerradas (El Solar, hasta 2023): se ven en la planilla y el resumen, pero no se ofrecen para cargar
+let UNIDADES = [], TODAS = [], CATS = [], esAdmin = false;
 const FUNCIONES = {   // ids de hub_funciones (Hub → Permisos) y cómo se nombran en los avisos
   'gastos.ver_planilla': 'ver la planilla del mes (sueldos incluidos)',
   'gastos.cargar_manual': 'cargar a mano un gasto sin factura',
@@ -999,19 +1000,19 @@ function pedirSuperior(f) {
     };
   });
 }
-const uniNombre = k => (UNIDADES.find(u => u.clave === k) || {}).nombre || k || '—';
+const uniNombre = k => (TODAS.find(u => u.clave === k) || {}).nombre || k || '—';
 const catNombre = k => (CATS.find(c => c.clave === k) || {}).nombre || k || '—';
 async function init(){
   const [u, c, a] = await Promise.all([
-    sb.from('gastos_unidades').select('*').eq('activo', true).order('orden'),
+    sb.from('gastos_unidades').select('*').order('orden'),
     sb.from('gastos_categorias').select('*').eq('activo', true).order('orden'),
     sb.rpc('rrhh_is_admin')]);
-  UNIDADES = u.data || []; CATS = c.data || []; esAdmin = !!a.data;
+  TODAS = u.data || []; UNIDADES = TODAS.filter(x => x.activo); CATS = c.data || []; esAdmin = !!a.data;
   await cargarPermisos(); aplicarPestanas();
   const hoy = hoyAR(); const y = Number(hoy.slice(0,4)), m = Number(hoy.slice(5,7));
   for (const id of ['p-mes','g-mes']) document.getElementById(id).innerHTML = MESES.map((x,i) => `<option value="${i+1}" ${i+1===m?'selected':''}>${x}</option>`).join('');
   for (const id of ['p-anio','g-anio','b-anio','r-anio']) document.getElementById(id).innerHTML = Array.from({ length: y + 2 - PRIMER_ANIO }, (_, i) => PRIMER_ANIO + i).map(v => `<option value="${v}" ${v===y?'selected':''}>${v}</option>`).join('');
-  document.getElementById('p-unidad').innerHTML += UNIDADES.map(x => `<option value="${x.clave}">${esc(x.nombre)}</option>`).join('');
+  document.getElementById('p-unidad').innerHTML += TODAS.map(x => `<option value="${x.clave}">${esc(x.nombre)}${x.activo ? '' : ' (cerrado)'}</option>`).join('');
   document.getElementById('g-unidad').innerHTML = UNIDADES.map(x => `<option value="${x.clave}">${esc(x.nombre)}</option>`).join('');
   document.getElementById('g-cat').innerHTML = CATS.map(x => `<option value="${x.clave}">${esc(x.nombre)}</option>`).join('');
   const primera = primeraPestana();
@@ -1050,7 +1051,7 @@ async function renderPlanilla(){
   const R = (rows || []).filter(r => !fu || r.unidad === fu);
   if (!R.length){ document.getElementById('p-body').innerHTML = '<div class="empty">Nada cargado para este mes.</div>'; document.getElementById('p-stat').textContent = ''; return; }
   let total = 0, html = '';
-  for (const u of UNIDADES.filter(x => !fu || x.clave === fu)){
+  for (const u of TODAS.filter(x => !fu || x.clave === fu)){
     const ru = R.filter(r => r.unidad === u.clave); if (!ru.length) continue;
     const tu = ru.reduce((a, r) => a + Number(r.importe || 0), 0); total += tu;
     const cerrado = CIERRES.some(c => c.unidad === u.clave);
@@ -1176,7 +1177,7 @@ async function renderResumen(){
   const cerrados = new Set(R.filter(r => r.cerrado).map(r => r.unidad + '|' + r.mes));
   let h = '<table data-tt-clave="gastos-resumen"><thead><tr><th>Unidad / Categoría</th>' + MESES.map(m => `<th class="num">${m.slice(0,3)}</th>`).join('') + '<th class="num">Total</th></tr></thead>';
   let granTotal = 0; const totMes = Array(13).fill(0);
-  for (const u of UNIDADES){
+  for (const u of TODAS){
     const ru = R.filter(r => r.unidad === u.clave); if (!ru.length) continue;
     const porMes = Array(13).fill(0); ru.forEach(r => porMes[r.mes] += Number(r.importe));
     const tu = porMes.reduce((a, b) => a + b, 0); granTotal += tu; porMes.forEach((v, i) => totMes[i] += v);
@@ -1261,7 +1262,7 @@ window.ADORNO_ACCIONES = (window.ADORNO_ACCIONES || []).concat([{
 }]);
 
 </script>
-<script src="manual.js?v=19"></script>
+<script src="manual.js?v=20"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
