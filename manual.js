@@ -35,7 +35,9 @@ function _manualSecciones() {
         '✍️ Lo cargado a mano en la pestaña "A mano" (resúmenes de tarjetas, banco, GNC sin comprobante).',
         '🛍 Bolsas: prorrateo automático de las facturas del año por la venta de Alcorta y Unicenter.',
         'Pasando el mouse por la columna del detalle se ve el cálculo o el motivo de cada renglón.',
-        'En modo 🧪 prueba (franja amarilla) solo se ven las facturas de test; los sueldos y las cargas sociales no se mezclan.',
+        'El año 2025 está con los datos reales: es la planilla de Google revisada contra las facturas. Se elige en Año, arriba. Donde un importe se corrigió, en el detalle se ve lo que decía la planilla vieja (✏️ antes $ …, o «no estaba») y el motivo.',
+        'Los gastos Z (personales, pasados por la empresa) no van en la planilla: quedan solo en Compras, para la parte contable.',
+        'Desde 2026 el módulo sigue en modo 🧪 prueba (franja amarilla): solo se ven las facturas de test; los sueldos y las cargas sociales no se mezclan.',
       ],
     },
     {
@@ -53,7 +55,7 @@ function _manualSecciones() {
       pasos: [
         'First Data y AMEX (Resu, por local), Banco Pesos y Tarjeta Business (Resu, Administración), Limpieza en negro (GNC, Unicenter), Edenor Admin al 50 % (GNC).',
         'Neto para FC A, bruto para FC B — la misma regla de siempre.',
-        'Se borran desde la lista o desde la planilla (🗑).',
+        'Abajo, la lista muestra lo cargado en el año elegido en el formulario. Se borra desde la lista o desde la planilla (🗑).',
         'Clodi te lo puede dejar preparado: decile, por ejemplo, «cargá First Data de Alcorta de noviembre, resumen, $ 250.000». Ella completa el formulario y te avisa si ese mes ya hay uno igual; se guarda recién cuando tocás Enviar en su tarjeta (o Guardar).',
       ],
     },
@@ -62,7 +64,7 @@ function _manualSecciones() {
       desc: 'Lista de facturas de bolsas del año.',
       pasos: [
         'Se carga cada factura con su neto. El total del año se reparte mes a mes entre Alcorta y Unicenter según la venta de cada uno (acumulada al mes).',
-        'Agregar una factura recalcula todos los meses del año, igual que la hoja Bolsas de antes.',
+        'Agregar una factura recalcula todos los meses del año, igual que la hoja Bolsas de antes. Cambiando el Año se ve la lista de ese año.',
       ],
     },
     {
